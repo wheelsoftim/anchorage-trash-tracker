@@ -1,0 +1,18 @@
+# Anchorage Trash Tracker
+
+Live at **https://wheelsoftim.com/trash** and **https://49thstateproperties.com/trash**. Type an Anchorage address to get trash, recycling and pink-bin pickup days, holiday changes included, and subscribe in Apple, Google or Outlook calendars.
+
+## How it works
+- **Address search**: Municipality of Anchorage official address points (`Addresses_Hosted`).
+- **SWS customers**: point-in-polygon against `SWS_Service_Areas_Hosted` and `SWS_Residential_Curbside_Trash_Days_Hosted` (trash day, recycle day, odd/even week). Odd/even is anchored on the 2026 SWS calendar (week of 03/09/2026 = EVEN). SWS skips Christmas and New Year's Day and notifies a make-up day.
+- **Alaska Waste customers**: their public ReCollect calendar (area `WC-2411`, service `772`), which already includes holiday delays.
+- **Pink bin**: SWS runs it weekly May through September on the trash day (sign-up required).
+- **Calendar**: `/trash/cal.ics?...` is a live feed that recalculates each time a calendar app refreshes it.
+
+## Files
+- `src/worker.js`: Cloudflare Worker (API, calendar feed, Street View proxy)
+- `src/page.js`: the web page (installable to the home screen)
+- `wrangler.toml`: routes `wheelsoftim.com/trash*` to this Worker. The rest of wheelsoftim.com is unaffected.
+
+## Deploy
+`npx wrangler deploy`. Optional Street View: `npx wrangler secret put GMAPS_KEY` (Google Maps Platform key with the Street View Static API enabled).

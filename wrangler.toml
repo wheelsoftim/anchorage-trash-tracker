@@ -1,0 +1,10 @@
+name = "anchorage-trash-tracker"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+routes = [
+  { pattern = "wheelsoftim.com/trash*", zone_name = "wheelsoftim.com" },
+  { pattern = "www.wheelsoftim.com/trash*", zone_name = "wheelsoftim.com" },
+  { pattern = "49thstateproperties.com/trash*", zone_name = "49thstateproperties.com" },
+  { pattern = "www.49thstateproperties.com/trash*", zone_name = "49thstateproperties.com" }
+]
+# Optional: Google Street View. Set with:  npx wrangler secret put GMAPS_KEY
