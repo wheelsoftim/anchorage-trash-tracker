@@ -21,3 +21,6 @@ Live at **https://wheelsoftim.com/trash** and **https://49thstateproperties.com/
 
 ## Use it for your rentals
 Link tenants to https://wheelsoftim.com/trash, or fork this repo and deploy your own copy. MIT licensed.
+
+## Disclaimer
+For informational purposes only. Data comes from public sources that can be wrong or out of date; always confirm with your hauler. Provided "as is" under the MIT License, with no warranty.

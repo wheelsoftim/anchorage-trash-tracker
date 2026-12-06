@@ -1,4 +1,4 @@
-// Anchorage Trash Tracker v3 (Anchorage + Mat-Su) — served at wheelsoftim.com/trash
+// Anchorage Trash Tracker v4 (Anchorage, Mat-Su and other Alaska Waste towns) — served at wheelsoftim.com/trash
 // Address lookup: Municipality of Anchorage GIS (SWS area, trash day, odd/even recycling week)
 // and ReCollect (Alaska Waste's own pickup calendar, holidays included).
 import { HTML } from "./page.js";
@@ -8,7 +8,15 @@ const RC = "https://api.recollect.net/api";
 const MSB = "https://maps.matsugov.us/map/rest/services/OpenData";
 // Alaska Waste ReCollect calendars: Anchorage/Eagle River/Chugiak/Girdwood and Wasilla/Mat-Su
 const AKW = { AKW: { area: "WC-2411", svc: 772, name: "Alaska Waste", phone: "907-563-3717" },
-              AKWM: { area: "WC-2420", svc: 1158, name: "Alaska Waste (Mat-Su)", phone: "907-376-2158" } };
+              AKWM: { area: "WC-2420", svc: 1158, name: "Alaska Waste (Mat-Su)", phone: "907-376-2158" },
+              // Other Alaska Waste towns: address search runs through their ReCollect calendar directly
+              JNU: { area: "WC-2436", svc: 1153, name: "Alaska Waste (Juneau)", town: true },
+              SOL: { area: "WC-2430", svc: 1152, name: "Alaska Waste (Kenai Peninsula)", town: true },
+              SWD: { area: "WC-2432", svc: 1156, name: "Alaska Waste (Seward)", town: true },
+              KDK: { area: "WC-2440", svc: 1155, name: "Alaska Waste (Kodiak)", town: true },
+              KTN: { area: "WC-2438", svc: 1154, name: "Alaska Waste (Ketchikan)", town: true },
+              SIT: { area: "WC-2437", svc: 1157, name: "Alaska Waste (Sitka)", town: true } };
+const AREA2KEY = Object.fromEntries(Object.entries(AKW).map(([k, v]) => [v.area, k]));
 const EVEN_ANCHOR = Date.UTC(2026, 2, 9);          // Monday 03/09/2026 is an SWS "EVEN" week (2026 SWS calendar)
 const DOW = { SUNDAY:0, MONDAY:1, TUESDAY:2, WEDNESDAY:3, THURSDAY:4, FRIDAY:5, SATURDAY:6 };
 const WEEK = 6048e5, DAY = 864e5;
@@ -25,12 +33,15 @@ async function suggest(q) {
   const like = q.replace(/'/g, "''");
   const moa = getJSON(`${MOA}/Addresses_Hosted/FeatureServer/0/query?${new URLSearchParams({ where: `UPPER(FULL_ADDRESS) LIKE '${like}%'`, outFields: "FULL_ADDRESS,STREET_ADDRESS", outSR: "4326", resultRecordCount: "10", orderByFields: "FULL_ADDRESS", f: "json" })}`).catch(() => ({}));
   const msb = getJSON(`${MSB}/PublicSafety_Addresses/MapServer/0/query?${new URLSearchParams({ where: `UPPER(ADDRESS) LIKE '${like}%'`, outFields: "ADDRESS,COMMUNITY,LAT,LONG", returnGeometry: "false", resultRecordCount: "10", orderByFields: "ADDRESS", f: "json" })}`).catch(() => ({}));
-  const [a, b] = await Promise.all([moa, msb]);
+  const towns = /^\d+\s+\S/.test(q) ? Object.entries(AKW).filter(([k]) => k === "JNU").map(([k, v]) =>
+    getJSON(`${RC}/areas/${v.area}/services/${v.svc}/address-suggest?q=${encodeURIComponent(q)}&locale=en-US`).then(r => (r || []).map(x => ({ label: x.name + ", AK", region: "rc", prov: AREA2KEY[x.area_name] || k, place: x.place_id }))).catch(() => [])) : [];
+  const [a, b, ...t] = await Promise.all([moa, msb, ...towns]);
   const seen = new Set(), out = [];
   for (const f of a.features || []) { const l = f.attributes.FULL_ADDRESS; if (seen.has(l)) continue; seen.add(l);
     out.push({ label: l, street: f.attributes.STREET_ADDRESS, region: "anc", lat: +f.geometry.y.toFixed(6), lng: +f.geometry.x.toFixed(6) }); }
   for (const f of b.features || []) { const t = f.attributes, c = (t.COMMUNITY || "").toLowerCase().replace(/\b\w/g, m => m.toUpperCase()), l = `${t.ADDRESS}, ${c}, AK`;
     if (seen.has(l) || !t.LAT) continue; seen.add(l); out.push({ label: l, street: t.ADDRESS, region: "msb", community: c, lat: +(+t.LAT).toFixed(6), lng: +(+t.LONG).toFixed(6) }); }
+  for (const x of t.flat()) if (AKW[x.prov]?.town && !seen.has(x.label)) { seen.add(x.label); out.push(x); }
   return out.slice(0, 8);
 }
 
@@ -73,12 +84,16 @@ async function akwInfo(prov, place) {
   return { prov, name: AKW[prov].name, place, phone: AKW[prov].phone, day: first ? new Date(first.date + "T00:00:00Z").getUTCDay() : null,
     services: ["trash", ...(types.has("recycling") || prov === "AKW" ? ["recycling"] : []), "pink"], pinkKnown: types.has("pink") };
 }
-async function lookup(street, lat, lng, region, community) {
+async function lookup(street, lat, lng, region, community, prov, place) {
+  if (region === "rc" && AKW[prov] && /^[0-9A-F-]{36}$/i.test(place || "")) {
+    const pl = (await getJSON(`${RC}/places/${place}?locale=en-US`)).place || {};
+    return { ...(await akwInfo(prov, place)), lat: +pl.lat, lng: +pl.lng, sites: [] };
+  }
   const sites = nearest(lat, lng, region);
   if (region === "msb") {
     const hit = await rcFind("AKWM", street);
     if (hit) return { ...(await akwInfo("AKWM", hit.place_id)), sites };
-    return { prov: "NONE", region: "msb", sites, note: "No Alaska Waste curbside account found for this address. In the Mat-Su, trash pickup is by private haulers" + (/palmer/i.test(community || "") ? " or the City of Palmer (some areas)" : "") + ", or you can haul to a transfer station.",
+    return { prov: "NONE", region: "msb", sites, note: "We couldn't find curbside pickup for this address. That doesn't always mean there isn't any, so please check with your hauler. In the Mat-Su, trash pickup is by private haulers" + (/palmer/i.test(community || "") ? " or the City of Palmer (some areas)" : "") + ", or you can haul to a transfer station.",
       links: [["Start Alaska Waste service", "https://www.alaskawaste.com/service-areas/wasilla"], ...(/palmer/i.test(community || "") ? [["City of Palmer", "https://www.palmerak.org/"]] : []), ["Mat-Su Solid Waste", "https://matsu.gov/departments/solid-waste-division"]] };
   }
   const [area, days] = await Promise.all([pointQuery("SWS_Service_Areas_Hosted", lng, lat), pointQuery("SWS_Residential_Curbside_Trash_Days_Hosted", lng, lat)]);
@@ -90,7 +105,7 @@ async function lookup(street, lat, lng, region, community) {
   const hit = await rcFind("AKW", street);
   if (hit) return { ...(await akwInfo("AKW", hit.place_id)), sites };
   if (area.length) return { prov: "NONE", sites, note: "Inside the SWS area but no route found. Call SWS at 907-343-6250 to confirm your day.", links: [["SWS", "https://www.muni.org/Departments/SWS/Pages/default.aspx"]] };
-  return { prov: "NONE", sites, note: "No curbside account found. Outside the SWS area, pickup is by Alaska Waste.", links: [["Start Alaska Waste service", "https://www.alaskawaste.com/service-areas/anchorage"]] };
+  return { prov: "NONE", sites, note: "We couldn't find curbside pickup for this address. Please check with Alaska Waste, which serves areas outside the SWS boundary.", links: [["Start Alaska Waste service", "https://www.alaskawaste.com/service-areas/anchorage"]] };
 }
 
 // ---------- schedules ----------
@@ -163,7 +178,7 @@ export default {
       if (path === "/trash/manifest.json") return json({ name: "Anchorage Trash Tracker", short_name: "Trash Day", start_url: "/trash", scope: "/trash", display: "standalone", background_color: "#0e1512", theme_color: "#0e1512", icons: [{ src: "/trash/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any maskable" }] });
       if (path === "/trash/icon.svg") return new Response(ICON, { headers: { "content-type": "image/svg+xml", "cache-control": "public, max-age=86400" } });
       if (path === "/trash/api/suggest") return json(await suggest(q.q || ""), 200, { "cache-control": "public, max-age=3600" });
-      if (path === "/trash/api/lookup") return json(await lookup(q.street || "", +q.lat, +q.lng, q.region, q.community));
+      if (path === "/trash/api/lookup") return json(await lookup(q.street || "", +q.lat, +q.lng, q.region, q.community, q.prov, q.place));
       const valid = (q.prov === "SWS" && /^[0-6]$/.test(q.day || "") && /^(odd|even)$/.test(q.rweek || "")) || (!!AKW[q.prov] && /^[0-9A-F-]{36}$/i.test(q.place || ""));
       if (path === "/trash/api/schedule") return valid ? json(await events({ ...q, svc: q.svc || "tr" }, 70)) : json({ error: "bad request" }, 400);
       if (path === "/trash/cal.ics") return valid ? new Response(ics(await events({ ...q, svc: q.svc || "tr" }, 400), q), { headers: { "content-type": "text/calendar;charset=utf-8", "cache-control": "public, max-age=21600", "content-disposition": 'inline; filename="trash-pickup.ics"' } }) : new Response("Bad request", { status: 400 });
