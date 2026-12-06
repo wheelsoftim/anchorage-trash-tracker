@@ -16,3 +16,6 @@ Live at **https://wheelsoftim.com/trash** and **https://49thstateproperties.com/
 
 ## Deploy
 `npx wrangler deploy`. Optional Street View: `npx wrangler secret put GMAPS_KEY` (Google Maps Platform key with the Street View Static API enabled).
+
+## Use it for your rentals
+Link tenants to https://wheelsoftim.com/trash, or fork this repo and deploy your own copy. MIT licensed.
