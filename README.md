@@ -1,11 +1,13 @@
 # Anchorage Trash Tracker
 
-Live at **https://wheelsoftim.com/trash** and **https://49thstateproperties.com/trash**. Type an Anchorage address to get trash, recycling and pink-bin pickup days, holiday changes included, and subscribe in Apple, Google or Outlook calendars.
+Live at **https://wheelsoftim.com/trash** and **https://49thstateproperties.com/trash**. Covers Anchorage, Eagle River/Chugiak, Girdwood and the Mat-Su. Type an address to get trash, recycling and pink-bin pickup days, holiday changes included, and subscribe in Apple, Google or Outlook calendars.
 
 ## How it works
 - **Address search**: Municipality of Anchorage official address points (`Addresses_Hosted`).
 - **SWS customers**: point-in-polygon against `SWS_Service_Areas_Hosted` and `SWS_Residential_Curbside_Trash_Days_Hosted` (trash day, recycle day, odd/even week). Odd/even is anchored on the 2026 SWS calendar (week of 03/09/2026 = EVEN). SWS skips Christmas and New Year's Day and notifies a make-up day.
 - **Alaska Waste customers**: their public ReCollect calendar (area `WC-2411`, service `772`), which already includes holiday delays.
+- **Mat-Su**: Borough address points (`PublicSafety_Addresses`) and Alaska Waste's Mat-Su ReCollect calendar (area `WC-2420`, service `1158`). No account found → links to haulers and the Borough.
+- **Drop-off sites**: the two closest transfer stations/landfills in the same region (MOA `SWS_Facilities_Hosted`, MSB Public Facilities), with directions links.
 - **Pink bin**: SWS runs it weekly May through September on the trash day (sign-up required).
 - **Calendar**: `/trash/cal.ics?...` is a live feed that recalculates each time a calendar app refreshes it.
 

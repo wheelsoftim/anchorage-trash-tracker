@@ -1,7 +1,7 @@
 export const HTML = String.raw`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Anchorage Trash Tracker</title>
-<meta name="description" content="Type your Anchorage address to get your trash, recycling and pink bin days, holidays included, in your calendar.">
+<meta name="description" content="Trash, recycling and pink bin days for Anchorage, Eagle River, Girdwood and the Mat-Su, holidays included, plus the nearest transfer stations.">
 <link rel="manifest" href="/trash/manifest.json"><link rel="icon" href="/trash/icon.svg"><link rel="apple-touch-icon" href="/trash/icon.svg">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Trash Day"><meta name="theme-color" content="#0e1512">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -31,15 +31,16 @@ ul.list{list-style:none;margin:0;padding:0}ul.list li{display:flex;justify-conte
 .note{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:8px 10px;font-size:.85rem;margin-top:6px;font-weight:500}
 .cal{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cal a{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:12px;border:1.5px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:.92rem;background:var(--card)}
 .cal a.pri{grid-column:1/-1;background:var(--acc);border-color:var(--acc);color:#fff}.cal a:hover{border-color:var(--acc)}
+.site{padding:10px 0;border-top:1px solid var(--line)}.site:first-child{border-top:0;padding-top:0}.site b{display:block}.site .row{display:flex;gap:14px;flex-wrap:wrap;margin-top:4px;font-size:.9rem;font-weight:600}.site .row a{color:var(--acc)}.mi{float:right;color:var(--mut);font-weight:600;font-size:.9rem}
 .err{color:var(--warn);font-weight:600}.foot{color:var(--mut);font-size:.8rem;margin-top:26px;text-align:center}.foot a{color:inherit}
 .skel{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--line),var(--acc2),var(--line));background-size:200% 100%;animation:sk 1.2s infinite}@keyframes sk{to{background-position:-200% 0}}
 [hidden]{display:none!important}button.link{background:none;border:0;color:var(--acc);font-weight:600;cursor:pointer;padding:0;font-size:.9rem}
 </style></head><body><main>
-<span class="chip">♻︎ Anchorage, Alaska</span>
+<span class="chip">♻︎ Anchorage · Eagle River · Girdwood · Mat-Su</span>
 <h1>When do my bins go out?</h1>
-<p class="sub">Type your address. We'll find your provider, pickup days, recycling weeks and holiday changes, and put them in your calendar.</p>
+<p class="sub">Type your address. We'll find your provider, pickup days, recycling weeks, holiday changes and the closest transfer stations, and put pickups in your calendar.</p>
 <div class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-<input id="q" autocomplete="off" inputmode="search" placeholder="e.g. 632 W 6th Ave" aria-label="Your Anchorage street address"><div id="sug" hidden></div></div>
+<input id="q" autocomplete="off" inputmode="search" placeholder="e.g. 632 W 6th Ave or 851 E Westpoint Dr" aria-label="Your street address"><div id="sug" hidden></div></div>
 
 <section id="out" hidden>
  <div class="card">
@@ -49,10 +50,11 @@ ul.list{list-style:none;margin:0;padding:0}ul.list li{display:flex;justify-conte
  </div>
  <div class="card" id="svcCard"><h2>Which carts do you have?</h2><div class="svc" id="svc"></div></div>
  <div class="card" id="sched"><div id="nextBox"></div></div>
+ <div class="card" id="siteCard"><h2>Closest drop-off sites</h2><div id="sites"></div></div>
  <div class="card" id="calCard"><h2>Add it to your calendar</h2><p class="muted" style="margin:-4px 0 12px">Subscribing keeps it current, holidays included, with a 06:00 reminder on pickup days.</p><div class="cal" id="cal"></div>
   <p class="muted" style="margin:12px 0 0">Tip: in Safari, tap Share, then <b>Add to Home Screen</b>, to keep this page like an app.</p></div>
 </section>
-<p class="foot">A <a href="https://wheelsoftim.com">Wheels of Tim</a> project · Data: Municipality of Anchorage GIS and Alaska Waste's ReCollect calendar · Not affiliated with SWS or Alaska Waste. Always follow your provider's notices.</p>
+<p class="foot">A <a href="https://wheelsoftim.com">Wheels of Tim</a> project · Data: Municipality of Anchorage and Mat-Su Borough GIS, Alaska Waste's ReCollect calendars · Not affiliated with SWS or Alaska Waste. Always follow your provider's notices.</p>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -67,20 +69,21 @@ function rel(d){const t=new Date(new Date().toLocaleDateString("en-CA",{timeZone
 $("#q").addEventListener("input",e=>{clearTimeout(timer);const v=e.target.value.trim();if(v.length<3){$("#sug").hidden=true;return}timer=setTimeout(()=>doSuggest(v),220)});
 $("#q").addEventListener("keydown",e=>{if($("#sug").hidden)return;const b=[...$("#sug").querySelectorAll("button")];if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();active=(active+(e.key==="ArrowDown"?1:-1)+b.length)%b.length;b.forEach((x,i)=>x.classList.toggle("on",i===active))}if(e.key==="Enter"){e.preventDefault();choose(items[active<0?0:active])}if(e.key==="Escape")$("#sug").hidden=true});
 async function doSuggest(v){try{items=await (await fetch("/trash/api/suggest?q="+encodeURIComponent(v))).json()}catch(e){items=[]}active=-1;const s=$("#sug");
- s.innerHTML=items.length?items.map((a,i)=>'<button data-i="'+i+'">'+a.label.replace(/</g,"&lt;")+'</button>').join(""):'<button disabled>No Anchorage address found. Try just the number and street name.</button>';s.hidden=false;
+ s.innerHTML=items.length?items.map((a,i)=>'<button data-i="'+i+'">'+a.label.replace(/</g,"&lt;")+'</button>').join(""):'<button disabled>No address found. Try just the number and street name.</button>';s.hidden=false;
  s.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>choose(items[+b.dataset.i]))}
 async function choose(a){if(!a)return;$("#sug").hidden=true;$("#q").value=a.label;pick=a;store.set("att2",{a});await resolve(a)}
 async function resolve(a,saved){$("#out").hidden=false;$("#addr").textContent=a.label;$("#prov").innerHTML='<div class="skel" style="width:60%"></div>';$("#pnote").hidden=true;
  $("#nextBox").innerHTML='<div class="skel" style="width:40%;height:26px;margin-bottom:10px"></div><div class="skel"></div>';showPlace(a);
- try{info=await (await fetch("/trash/api/lookup?"+new URLSearchParams({street:a.street,lat:a.lat,lng:a.lng}))).json()}catch(e){info={error:1}}
- if(info.error||info.prov==="NONE"){$("#prov").innerHTML='<span class="err">'+(info.error?"Couldn't reach the lookup service. Try again in a minute.":"This address isn't in the SWS area or Alaska Waste's calendar.")+'</span>';
-  $("#pnote").hidden=info.error;$("#pnote").innerHTML="Outside Anchorage's bowl, call Alaska Waste at 907-563-3717 to confirm service.";["#svcCard","#sched","#calCard"].forEach(s=>$(s).hidden=true);return}
+ try{info=await (await fetch("/trash/api/lookup?"+new URLSearchParams({street:a.street,lat:a.lat,lng:a.lng,region:a.region||"anc",community:a.community||""}))).json()}catch(e){info={error:1}}
+ if(!info.error)showSites(info.sites||[]);
+ if(info.error||info.prov==="NONE"){$("#prov").innerHTML='<span class="err">'+(info.error?"Couldn't reach the lookup service. Try again in a minute.":"No curbside pickup found for this address.")+'</span>';
+  $("#pnote").hidden=!!info.error;$("#pnote").innerHTML=(info.note||"")+(info.links?'<br>'+info.links.map(l=>'<a href="'+l[1]+'" target="_blank" rel="noopener" style="color:inherit;font-weight:700">'+l[0]+' ↗</a>').join(" · "):"");["#svcCard","#sched","#calCard"].forEach(s=>$(s).hidden=true);return}
  ["#svcCard","#sched","#calCard"].forEach(s=>$(s).hidden=false);
  const rw=info.prov==="SWS"&&info.rweek?(' · recycling '+DOWN[info.rday]+'s, '+info.rweek+' weeks'):'';
  $("#prov").innerHTML='Served by <b>'+info.name+'</b>'+(info.day!=null?' · trash '+DOWN[info.day]+'s':'')+rw+' · <a href="tel:'+info.phone+'" style="color:inherit">'+info.phone+'</a>';
  if(info.note){$("#pnote").hidden=false;$("#pnote").textContent=info.note}
  const prev=(saved&&saved.svc)||(store.get("att2")||{}).svc,def={trash:1,recycling:1,pink:info.pinkKnown?1:0};
- const pinkHelp=info.prov==="SWS"?"Summer only, May through September. Sign up with SWS.":"Alaska Waste offers this in some neighborhoods only.";
+ const pinkHelp=info.prov==="SWS"?"Summer only, May through September. Sign up with SWS.":"Compost or yard-waste carts are offered in some areas only.";
  $("#svc").innerHTML=info.services.map(t=>'<label>'+binSVG(t,34)+'<span style="flex:1">'+LBL[t]+'<small>'+(t==="trash"?"Weekly":t==="recycling"?"Every other week":pinkHelp)+'</small></span><input type="checkbox" value="'+t+'"'+((prev?prev.includes(t[0]):def[t])?" checked":"")+'></label>').join("");
  $("#svc").querySelectorAll("input").forEach(i=>i.onchange=load);load()}
 function svcCode(){return [...$("#svc").querySelectorAll("input:checked")].map(i=>i.value[0]).join("")}
@@ -101,6 +104,9 @@ function showPlace(a){$("#bins").innerHTML=["trash","recycling","pink"].map(t=>b
  else map.setView([a.lat,a.lng],17);if(marker)marker.remove();marker=L.circleMarker([a.lat,a.lng],{radius:9,color:"#fff",weight:3,fillColor:"#1f7a4d",fillOpacity:1}).addTo(map);
  setTimeout(()=>map.invalidateSize(),50);const img=$("#sv");img.hidden=true;$("#tabs").hidden=true;$("#map").style.visibility="visible";
  if(SV){img.onload=()=>{img.hidden=false;$("#tabs").hidden=false;view("sv")};img.onerror=()=>{img.hidden=true};img.src="/trash/api/sv?lat="+a.lat+"&lng="+a.lng}}
+let siteLayer=null;
+function showSites(list){$("#siteCard").hidden=!list.length;$("#sites").innerHTML=list.map(x=>'<div class="site"><span class="mi">'+x.miles+' mi</span><b>'+x.name+'</b><span class="muted">'+x.address+'</span><div class="muted" style="font-size:.85rem">'+x.hours+'</div><div class="row"><a href="https://www.google.com/maps/dir/?api=1&destination='+x.lat+','+x.lng+'" target="_blank" rel="noopener">Directions ↗</a><a href="'+x.link+'" target="_blank" rel="noopener">Hours &amp; fees ↗</a></div></div>').join("")+'<p class="muted" style="font-size:.8rem;margin:10px 0 0">Straight-line distance. Hours change seasonally; check before you go.</p>';
+ if(!map)return;if(siteLayer)siteLayer.remove();siteLayer=L.layerGroup(list.map(x=>L.circleMarker([x.lat,x.lng],{radius:7,color:"#fff",weight:2,fillColor:"#b45309",fillOpacity:1}).bindTooltip(x.name))).addTo(map)}
 function view(v){$("#tabs").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));$("#sv").hidden=v!=="sv";$("#map").style.visibility=v==="map"?"visible":"hidden";if(v==="map")map.invalidateSize()}
 $("#tabs").onclick=e=>{if(e.target.dataset.v)view(e.target.dataset.v)};
 document.addEventListener("click",e=>{if(!e.target.closest(".search"))$("#sug").hidden=true});
