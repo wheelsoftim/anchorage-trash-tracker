@@ -82,7 +82,7 @@ async function akwInfo(prov, place) {
   const ev = await akwEvents(prov, place, todayAK() - 7 * DAY, todayAK() + 120 * DAY);
   const types = new Set(ev.flatMap(e => e.types)), first = ev.find(e => e.types.includes("trash"));
   return { prov, name: AKW[prov].name, place, phone: AKW[prov].phone, day: first ? new Date(first.date + "T00:00:00Z").getUTCDay() : null,
-    services: ["trash", ...(types.has("recycling") || prov === "AKW" ? ["recycling"] : []), "pink"], pinkKnown: types.has("pink") };
+    services: ["trash", ...(types.has("recycling") || prov === "AKW" ? ["recycling"] : []), ...(types.has("pink") ? ["pink"] : [])], pinkKnown: types.has("pink") };
 }
 async function lookup(street, lat, lng, region, community, prov, place) {
   if (region === "rc" && AKW[prov] && /^[0-9A-F-]{36}$/i.test(place || "")) {
