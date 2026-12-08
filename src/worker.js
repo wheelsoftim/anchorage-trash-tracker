@@ -76,7 +76,8 @@ function rank(list, lat, lng, region) {
 }
 // Recycling first (most useful), then the two closest transfer stations / landfills.
 function nearest(lat, lng, region, n = 2) {
-  return [...rank(RECYCLE, lat, lng, region).slice(0, 2).map(x => ({ ...x, kind: "recycle" })),
+  const m = new Date().getUTCMonth() + 1, open = m >= 5 && m <= 10; // MRF is May–Oct only
+  return [...rank(RECYCLE.filter(x => open || !/Material Recovery/.test(x[0])), lat, lng, region).slice(0, 2).map(x => ({ ...x, kind: "recycle" })),
           ...rank(SITES, lat, lng, region).slice(0, n).map(x => ({ ...x, kind: "dispose" }))];
 }
 
