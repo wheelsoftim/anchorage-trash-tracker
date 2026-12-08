@@ -59,12 +59,25 @@ const SITES = [
   ["Point MacKenzie Transfer Site", "22481 W Point MacKenzie Rd", 61.42478, -150.00851, "Check current hours with the Borough.", "https://matsu.gov/departments/solid-waste-division"],
   ["Trapper Creek Transfer Site", "22401 S Parks Hwy, Trapper Creek", 62.32497, -150.23794, "Check current hours with the Borough.", "https://matsu.gov/departments/solid-waste-division"],
 ];
-function nearest(lat, lng, region, n = 2) {
+// Recycling drop-offs (SWS "Where to recycle" page, MOA SWS_Facilities_Hosted, MSB address points).
+const RECYCLE = [
+  ["WestRock Anchorage Recycling Center", "6161 Rosewood St, Anchorage", 61.165044, -149.861034, "Open 24/7. Cardboard, paper, cans, #1 and #2 plastic bottles, glass, clean foil, scrap metal. Privately run.", "https://www.muni.org/Departments/SWS/Recycling/Pages/WhereandWhat.aspx"],
+  ["Anchorage Regional Landfill recycling", "15500 E Eagle River Loop Rd, Eagle River", 61.29588, -149.59539, "Mon–Sat. Cardboard, paper, cans, #1 and #2 plastic bottles, glass, car batteries (fee), household hazardous waste.", "https://www.muni.org/Departments/SWS/Recycling/Pages/WhereandWhat.aspx"],
+  ["SWS Material Recovery Facility", "E 56th Ave, Anchorage", 61.17144, -149.86195, "May–Oct, Thu–Sat 08:30–15:30. Plastics (Alaska Plastic Recovery), wood lot, organics.", "https://www.muni.org/Departments/SWS/Recycling/Pages/Default.aspx"],
+  ["Valley Community for Recycling Solutions (VCRS)", "9465 E Chanlyut Cir, Palmer", 61.59203, -149.21316, "Mat-Su household recycling center. Check current hours and accepted items before you go.", "https://www.valleyrecycling.org"],
+];
+
+function rank(list, lat, lng, region) {
   const R = 3958.8, r = x => x * Math.PI / 180;
-  return SITES.map(([name, address, la, lo, hours, link]) => {
+  return list.map(([name, address, la, lo, hours, link]) => {
     const d = 2 * R * Math.asin(Math.sqrt(Math.sin(r(la - lat) / 2) ** 2 + Math.cos(r(lat)) * Math.cos(r(la)) * Math.sin(r(lo - lng) / 2) ** 2));
     return { name, address, lat: la, lng: lo, hours, link, miles: Math.round(d * 10) / 10 };
-  }).filter(x => (region === "msb") === !/Anchorage|Eagle River|Girdwood/.test(x.address)).sort((a, b) => a.miles - b.miles).slice(0, n);
+  }).filter(x => (region === "msb") === !/Anchorage|Eagle River|Girdwood/.test(x.address)).sort((a, b) => a.miles - b.miles);
+}
+// Recycling first (most useful), then the two closest transfer stations / landfills.
+function nearest(lat, lng, region, n = 2) {
+  return [...rank(RECYCLE, lat, lng, region).slice(0, 2).map(x => ({ ...x, kind: "recycle" })),
+          ...rank(SITES, lat, lng, region).slice(0, n).map(x => ({ ...x, kind: "dispose" }))];
 }
 
 // ---------- provider lookup ----------
