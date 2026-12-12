@@ -14,6 +14,9 @@ Live at **https://wheelsoftim.com/trash** and **https://49thstateproperties.com/
 ## Files
 - `src/worker.js`: Cloudflare Worker (API, calendar feed, Street View proxy)
 - `src/page.js`: the web page (installable to the home screen)
+- `src/config.js`: one config file — app name, base path, brand, and the apps list for the shared header bar. `brand.hideOnHosts` hides the bar on 49thstateproperties.com, where its links would break.
+- `src/shared/bar.js`: shared `<wot-bar>` header (copy of wheelsoftim-site's `assets/wot-bar.js`; plain ES module, Shadow DOM, no framework)
+- `test/bar.test.mjs`: header bar tests (`node test/bar.test.mjs`)
 - `wrangler.toml`: routes `wheelsoftim.com/trash*` to this Worker. The rest of wheelsoftim.com is unaffected.
 
 ## Deploy
