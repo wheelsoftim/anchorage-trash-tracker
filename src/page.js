@@ -7,8 +7,8 @@ export const HTML = String.raw`<!doctype html>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-:root{--bg:#f3f1ea;--card:#fffdf8;--ink:#17231d;--mut:#5f6d65;--line:#e2ddd0;--acc:#1f7a4d;--acc2:#e8f5ee;--warn:#b45309;--warnbg:#fff4e0;--trash:#2f3640;--rec:#1d63b8;--pink:#d9468f;--shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(20,40,30,.08)}
-@media(prefers-color-scheme:dark){:root{--bg:#0e1512;--card:#16201b;--ink:#e9efe9;--mut:#9aaba1;--line:#25332b;--acc:#45c088;--acc2:#183326;--warn:#f0a94b;--warnbg:#2c2213;--trash:#9aa4ae;--rec:#5b9bea;--pink:#f07ab4;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35)}}
+:root{--bg:#f3f1ea;--card:#fffdf8;--ink:#17231d;--mut:#5f6d65;--line:#e2ddd0;--acc:#1f7a4d;--acc2:#e8f5ee;--warn:#b45309;--warnbg:#fff4e0;--trash:#2f3640;--rec:#1d63b8;--pink:#d9468f;--shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(20,40,30,.08);--surface:var(--card);--text:var(--ink);--border:var(--line)}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1512;--card:#16201b;--ink:#e9efe9;--mut:#9aaba1;--line:#25332b;--acc:#45c088;--acc2:#183326;--warn:#f0a94b;--warnbg:#2c2213;--trash:#9aa4ae;--rec:#5b9bea;--pink:#f07ab4;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);--surface:var(--card);--text:var(--ink);--border:var(--line)}}
 *{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
 main{max-width:560px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px 48px}
 h1{font:700 2rem/1.1 Fraunces,Georgia,serif;margin:8px 0 6px;letter-spacing:-.01em}h2{font:600 1.15rem/1.3 Fraunces,Georgia,serif;margin:0 0 10px}
@@ -35,7 +35,7 @@ ul.list{list-style:none;margin:0;padding:0}ul.list li{display:flex;justify-conte
 .err{color:var(--warn);font-weight:600}.foot{color:var(--mut);font-size:.8rem;margin-top:26px;text-align:center}.foot a{color:inherit}
 .skel{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--line),var(--acc2),var(--line));background-size:200% 100%;animation:sk 1.2s infinite}@keyframes sk{to{background-position:-200% 0}}
 [hidden]{display:none!important}button.link{background:none;border:0;color:var(--acc);font-weight:600;cursor:pointer;padding:0;font-size:.9rem}
-</style></head><body><main>
+</style></head><body><wot-bar></wot-bar><script type="module" src="/trash/shared/bar.js"></script><main>
 <span class="chip">♻︎ Anchorage · Mat-Su · Kenai · Juneau · Kodiak · Ketchikan · Sitka · Seward</span>
 <h1>When do my bins go out?</h1>
 <p class="sub">Type your address. We'll find your provider, pickup days, recycling weeks, holiday changes and the closest transfer stations, and put pickups in your calendar.</p>
@@ -54,7 +54,7 @@ ul.list{list-style:none;margin:0;padding:0}ul.list li{display:flex;justify-conte
  <div class="card" id="calCard"><h2>Add it to your calendar</h2><p class="muted" style="margin:-4px 0 12px">Subscribing keeps it current, holidays included, with a 06:00 reminder on pickup days.</p><div class="cal" id="cal"></div>
   <p class="muted" style="margin:12px 0 0">Tip: in Safari, tap Share, then <b>Add to Home Screen</b>, to keep this page like an app.</p></div>
 </section>
-<p class="foot"><b>For informational purposes only.</b> Schedules, holidays, hours and distances come from public data that can be wrong, out of date or incomplete. Always confirm with your hauler or local government; their notices take priority. This free tool is provided "as is" with no warranty, and Wheels of Tim Development isn't responsible for missed pickups, fees or other losses from using it. Not affiliated with SWS, Alaska Waste, the Municipality of Anchorage or the Mat-Su Borough.<br><br>A <a href="https://wheelsoftim.com/apps/#web-apps">Wheels of Tim</a> project · Also try the <a href="/vote">Alaska Voter District Finder</a> · Data: Municipality of Anchorage and Mat-Su Borough GIS, Alaska Waste's ReCollect calendars · <a href="https://github.com/wheelsoftim/anchorage-trash-tracker">Source on GitHub</a></p>
+<p class="foot"><b>For informational purposes only.</b> Schedules, holidays, hours and distances come from public data that can be wrong, out of date or incomplete. Always confirm with your hauler or local government; their notices take priority. This free tool is provided "as is" with no warranty, and Wheels of Tim Development isn't responsible for missed pickups, fees or other losses from using it. Not affiliated with SWS, Alaska Waste, the Municipality of Anchorage or the Mat-Su Borough.<br><br>A <a href="https://wheelsoftim.com/apps/#web-apps">Wheels of Tim</a> project · Data: Municipality of Anchorage and Mat-Su Borough GIS, Alaska Waste's ReCollect calendars · <a href="https://github.com/wheelsoftim/anchorage-trash-tracker">Source on GitHub</a></p>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
