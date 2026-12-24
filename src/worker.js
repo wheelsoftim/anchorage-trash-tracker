@@ -2,6 +2,12 @@
 // Address lookup: Municipality of Anchorage GIS (SWS area, trash day, odd/even recycling week)
 // and ReCollect (Alaska Waste's own pickup calendar, holidays included).
 import { HTML } from "./page.js";
+// Shared header bar + its config, served as plain JS under /trash (no cross-site
+// dependency, so forks work on their own). `with { type: "text" }` imports the
+// file text — `?raw` / `?text` and [[rules]] do not work for .js files in
+// wrangler 4 (verified with wrangler dev 4.173.1: both fail the build).
+import barJS from "./shared/bar.js" with { type: "text" };
+import configJS from "./config.js" with { type: "text" };
 
 const MOA = "https://services2.arcgis.com/Ce3DhLRthdwbHlfF/arcgis/rest/services";
 const RC = "https://api.recollect.net/api";
@@ -191,6 +197,8 @@ export default {
       if (path === "/trash") return new Response(HTML.replace("__SV__", env.GMAPS_KEY ? "1" : ""), { headers: { "content-type": "text/html;charset=utf-8", "cache-control": "public, max-age=300" } });
       if (path === "/trash/manifest.json") return json({ name: "Anchorage Trash Tracker", short_name: "Trash Day", start_url: "/trash", scope: "/trash", display: "standalone", background_color: "#0e1512", theme_color: "#0e1512", icons: [{ src: "/trash/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any maskable" }] });
       if (path === "/trash/icon.svg") return new Response(ICON, { headers: { "content-type": "image/svg+xml", "cache-control": "public, max-age=86400" } });
+      if (path === "/trash/shared/bar.js") return new Response(barJS, { headers: { "content-type": "text/javascript;charset=utf-8", "cache-control": "public, max-age=3600" } });
+      if (path === "/trash/config.js") return new Response(configJS, { headers: { "content-type": "text/javascript;charset=utf-8", "cache-control": "public, max-age=3600" } });
       if (path === "/trash/api/suggest") return json(await suggest(q.q || ""), 200, { "cache-control": "public, max-age=3600" });
       if (path === "/trash/api/lookup") return json(await lookup(q.street || "", +q.lat, +q.lng, q.region, q.community, q.prov, q.place));
       const valid = (q.prov === "SWS" && /^[0-6]$/.test(q.day || "") && /^(odd|even)$/.test(q.rweek || "")) || (!!AKW[q.prov] && /^[0-9A-F-]{36}$/i.test(q.place || ""));
