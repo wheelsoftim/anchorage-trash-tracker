@@ -1,16 +1,7 @@
 // <wot-bar> — the shared Wheels of Tim header bar (knowledge/web-app-standard.md).
 // Plain ES module, Shadow DOM, no frameworks, no dependencies, no animations.
-// Brand name/link on the left, an app switcher that collapses to a menu button
-// on narrow screens. Reads brand and apps from config.js; renders nothing when
-// brand.show is false. Colors come from the host page's CSS variables
-// (--surface, --text, --border, --gold) so light/dark mode follow the page;
-// the fallbacks below are the site's light values, with dark fallbacks under
-// prefers-color-scheme.
-//
-// Copy of wheelsoftim-site's assets/wot-bar.js, kept in this repo at
-// src/shared/bar.js (no cross-site dependency, so forks work on their own).
-// It imports this repo's src/config.js; the site keeps the original at
-// assets/wot-bar.js with assets/wot-config.js. No other edits needed.
+// Reads brand and apps from ../config.js; renders nothing when brand.show is false
+// or when the current hostname matches brand.hideOnHosts.
 import { config } from "../config.js";
 
 const STYLE = `
@@ -22,8 +13,8 @@ const STYLE = `
   min-height: 48px;
   padding: max(4px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 4px max(16px, env(safe-area-inset-left));
   background: var(--surface, #FFFDF8);
-  color: var(--text, #1B2A4A);
-  border-bottom: 1px solid var(--border, #E4DAC3);
+  color: var(--text, #15202B);
+  border-bottom: 1px solid var(--border, #E1DCD0);
 }
 .brand {
   display: inline-flex;
@@ -53,14 +44,14 @@ const STYLE = `
   white-space: nowrap;
 }
 .links a:hover { text-decoration: underline; }
-.links a[aria-current="page"] { box-shadow: inset 0 -3px 0 var(--gold, #C9A13B); }
+.links a[aria-current="page"] { box-shadow: inset 0 -3px 0 var(--gold, #9A6B12); }
 .menu {
   display: none;
   margin-left: auto;
   min-height: 44px;
   min-width: 44px;
   padding: 6px 12px;
-  border: 1px solid var(--border, #E4DAC3);
+  border: 1px solid var(--border, #E1DCD0);
   border-radius: 8px;
   background: transparent;
   color: inherit;
@@ -69,7 +60,7 @@ const STYLE = `
   cursor: pointer;
 }
 a:focus-visible, button:focus-visible {
-  outline: 2px solid var(--gold, #C9A13B);
+  outline: 2px solid var(--gold, #9A6B12);
   outline-offset: 2px;
 }
 @media (max-width: 600px) {
@@ -85,19 +76,19 @@ a:focus-visible, button:focus-visible {
     min-width: 180px;
     padding: 8px;
     background: var(--surface, #FFFDF8);
-    border: 1px solid var(--border, #E4DAC3);
+    border: 1px solid var(--border, #E1DCD0);
     border-radius: 12px;
-    box-shadow: 0 8px 24px rgba(27, 42, 74, 0.18);
-    z-index: 10;
+    box-shadow: 0 8px 24px rgba(15, 28, 42, 0.18);
+    z-index: 1200;
   }
   .links.open { display: flex; }
   .links a { width: 100%; box-sizing: border-box; }
   .bar { position: relative; }
 }
 @media (prefers-color-scheme: dark) {
-  .bar { background: var(--surface, #18213A); color: var(--text, #ECE6D6); border-bottom-color: var(--border, #2B3656); }
-  .links { background: var(--surface, #18213A); border-color: var(--border, #2B3656); }
-  .menu { border-color: var(--border, #2B3656); }
+  .bar { background: var(--surface, #17222E); color: var(--text, #EAF0F6); border-bottom-color: var(--border, #263545); }
+  .links { background: var(--surface, #17222E); border-color: var(--border, #263545); }
+  .menu { border-color: var(--border, #263545); }
 }
 `;
 
@@ -109,14 +100,19 @@ function escapeHTML(value) {
     .replaceAll('"', "&quot;");
 }
 
-// "/apps/" and "/apps" are the same page; "/" stays "/".
 export function normalizePath(path) {
   if (!path) return "/";
   return path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
 }
 
-// Pure render: brand + app links for the given config and current page path.
-// Exported so it can be tested without a browser.
+export function barHiddenOnHost(cfg, hostname) {
+  if (cfg?.brand?.show === false) return true;
+  const blocked = cfg?.brand?.hideOnHosts;
+  if (!Array.isArray(blocked) || !hostname) return false;
+  const host = String(hostname).toLowerCase();
+  return blocked.some((h) => String(h).toLowerCase() === host);
+}
+
 export function renderBarHTML(cfg, currentPath) {
   const brand = cfg?.brand ?? {};
   const apps = Array.isArray(cfg?.apps) ? cfg.apps : [];
@@ -130,36 +126,22 @@ export function renderBarHTML(cfg, currentPath) {
     .join("");
   return `<div class="bar">`
     + `<a class="brand" href="${escapeHTML(brand.link ?? "/")}">${escapeHTML(brand.name ?? "Wheels of Tim")}</a>`
-    + `<nav class="links" id="wot-menu" aria-label="Wheels of Tim apps">${links}</nav>`
+    + `<nav class="links" id="wot-menu" aria-label="App switcher">${links}</nav>`
     + `<button class="menu" type="button" aria-expanded="false" aria-controls="wot-menu">Apps <span aria-hidden="true">▾</span></button>`
     + `</div>`;
 }
 
-// Hidden on hosts listed in brand.hideOnHosts (e.g. a second domain where the
-// bar's links would break). Pure, so it can be tested without a browser.
-export function barHiddenOnHost(cfg, host) {
-  if (cfg?.brand?.show === false) return true;
-  const hidden = Array.isArray(cfg?.brand?.hideOnHosts) ? cfg.brand.hideOnHosts : [];
-  return typeof host === "string" && host.length > 0 && hidden.includes(host);
-}
+const BaseElement = typeof HTMLElement === "function" ? HTMLElement : class {};
 
-export class WotBar extends HTMLElement {
+export class WotBar extends BaseElement {
   connectedCallback() {
-    // Hidden when the site opts out of branding (standard section 1), or on a
-    // host listed in brand.hideOnHosts.
-    const host =
-      typeof window !== "undefined" && window.location
-        ? window.location.hostname
-        : "";
-    if (barHiddenOnHost(config, host)) {
+    const hostname = typeof window !== "undefined" && window.location ? window.location.hostname : "";
+    if (barHiddenOnHost(config, hostname)) {
       this.setAttribute("hidden", "");
       return;
     }
     const shadow = this.attachShadow({ mode: "open" });
-    const path =
-      typeof window !== "undefined" && window.location
-        ? window.location.pathname
-        : "/";
+    const path = typeof window !== "undefined" && window.location ? window.location.pathname : "/";
     shadow.innerHTML = `<style>${STYLE}</style>` + renderBarHTML(config, path);
     const button = shadow.querySelector(".menu");
     const nav = shadow.querySelector(".links");
@@ -177,7 +159,6 @@ export class WotBar extends HTMLElement {
     };
     this.addEventListener("keydown", this._onKeyDown);
     this._onOutsideClick = (event) => {
-      // Clicks inside the shadow tree retarget to this host element.
       if (nav.classList.contains("open") && !this.contains(event.target)) {
         nav.classList.remove("open");
         button.setAttribute("aria-expanded", "false");
@@ -188,9 +169,7 @@ export class WotBar extends HTMLElement {
 
   disconnectedCallback() {
     if (this._onKeyDown) this.removeEventListener("keydown", this._onKeyDown);
-    if (this._onOutsideClick) {
-      document.removeEventListener("click", this._onOutsideClick);
-    }
+    if (this._onOutsideClick) document.removeEventListener("click", this._onOutsideClick);
   }
 }
 
