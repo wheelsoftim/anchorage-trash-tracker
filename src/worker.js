@@ -53,7 +53,7 @@ async function suggest(q) {
 
 // ---------- disposal sites (MOA SWS_Facilities_Hosted + MSB Public Facilities) ----------
 const SITES = [
-  ["SWS Central Transfer Station", "1208 E 56th Ave, Anchorage", 61.16802, -149.8626, "Mon–Sat 08:00–16:30. Trash and household hazardous waste.", "https://www.muni.org/Departments/SWS/Pages/default.aspx"],
+  ["SWS Central Transfer Station", "1310 E 56th Ave, Anchorage (residential entrance)", 61.169144, -149.858551, "Mon–Sat 08:00–16:30. Trash and household hazardous waste.", "https://www.muni.org/Departments/SWS/Pages/default.aspx"],
   ["Anchorage Regional Landfill", "15500 E Eagle River Loop Rd, Eagle River", 61.29588, -149.59539, "Mon–Fri 07:30–17:00, Sat 08:00–17:00. Recycling drop-off on site.", "https://www.muni.org/Departments/SWS/Pages/default.aspx"],
   ["Girdwood Transfer Station", "Ruane Rd, Girdwood", 60.94901, -149.15879, "Mon, Thu, Fri, Sat 09:30–12:30 and 13:30–17:00.", "https://www.muni.org/Departments/SWS/Pages/default.aspx"],
   ["Mat-Su Central Landfill", "1201 N 49th State St, Palmer", 61.59106, -149.20869, "Check current hours with the Borough.", "https://matsu.gov/departments/solid-waste-division"],
